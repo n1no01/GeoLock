@@ -9,7 +9,7 @@
   <title>GeoLock</title>
 
   <!-- PWA PODRŠKA ZASLONA -->
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#0b1220">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,78 +25,106 @@
 
 <a href="#sidebar-add" class="skip-link">Preskoči na formu za unos</a>
 
-<header>
-  <h1>GeoLock</h1>
-  <div class="header-right">
-    <div class="nav-tabs" role="tablist" aria-label="Prikaz">
-      <button type="button" id="tabMapBtn" class="tab-btn active" role="tab" aria-selected="true" aria-controls="map-view">Mapa</button>
-      <button type="button" id="tabListBtn" class="tab-btn" role="tab" aria-selected="false" aria-controls="list-view">Lista (<span id="tab-count">0</span>)</button>
-    </div>
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+    <h1>GeoLock</h1>
+  </div>
 
-    <span id="syncStatus" class="sync-status" role="status">🔒 Lokalni rad</span>
-    <button type="button" id="lockBtn" class="auth-btn auth-btn-muted" title="Zaključaj aplikaciju" aria-label="Zaključaj aplikaciju" hidden>🔒</button>
-    <button type="button" id="securityBtn" class="auth-btn auth-btn-muted" title="Sigurnost" aria-label="Sigurnosne postavke" hidden>⚙️</button>
+  <nav class="nav-tabs" role="tablist" aria-label="Prikaz">
+    <button type="button" id="tabMapBtn" class="tab-btn active" role="tab" aria-selected="true" aria-controls="map-view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span class="tab-label">Mapa</span></button>
+    <button type="button" id="tabAddBtn" class="tab-btn tab-add" role="tab" aria-selected="false" aria-controls="map-view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span class="tab-label">Dodaj</span></button>
+    <button type="button" id="tabListBtn" class="tab-btn" role="tab" aria-selected="false" aria-controls="list-view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span class="tab-label">Lista</span><span id="tab-count" class="count-badge">0</span></button>
+  </nav>
+
+  <div class="header-actions">
+    <button type="button" id="lockBtn" class="icon-btn" title="Zaključaj aplikaciju" aria-label="Zaključaj aplikaciju" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
+    <button type="button" id="securityBtn" class="icon-btn" title="Sigurnost" aria-label="Sigurnosne postavke" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></button>
     <button type="button" id="authBtn" class="auth-btn">Prijava</button>
   </div>
 </header>
 
+<div class="statusbar">
+  <span id="syncStatus" class="sync-status" role="status" data-state="locked">Lokalni rad</span>
+</div>
+
 <main id="appMain">
   <!-- TAB 1: MAPA I UNOS -->
-  <div id="map-view" class="tab-content active" role="tabpanel">
-    <div id="map" role="application" aria-label="Mapa lokacija"></div>
+  <div id="map-view" class="tab-content active" role="tabpanel" data-pane="map">
+    <div class="map-wrap">
+      <div id="map" role="application" aria-label="Mapa lokacija"></div>
+      <button type="button" id="mapGpsBtn" class="fab" aria-label="Očitaj moju GPS lokaciju" title="Moja lokacija"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+    </div>
 
     <div id="sidebar-add">
-      <button type="button" id="gpsBtn" class="btn btn-gps">
-        <span>📍 Očitaj trenutnu GPS lokaciju</span>
+      <div class="pane-head">
+        <h2>Nova lokacija</h2>
+        <p class="muted">Očitajte GPS ili dodirnite mapu, zatim popunite detalje.</p>
+      </div>
+
+      <button type="button" id="gpsBtn" class="btn btn-soft">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/><circle cx="12" cy="12" r="1.5"/></svg><span>Očitaj trenutnu GPS lokaciju</span>
       </button>
       <div id="gpsStatus" class="gps-status" role="status" aria-live="polite"></div>
 
       <form id="locationForm">
-        <div class="form-row">
-          <div class="form-group grow">
-            <label for="lat">Lat (Širina):</label>
-            <input type="number" step="any" min="-90" max="90" id="lat" required placeholder="44.538" inputmode="decimal">
+        <section class="form-card" aria-labelledby="secCoords">
+          <h3 class="form-card-title" id="secCoords">Koordinate</h3>
+          <div class="form-row">
+            <div class="form-group grow">
+              <label for="lat">Širina (Lat)</label>
+              <input type="number" step="any" min="-90" max="90" id="lat" required placeholder="44.538" inputmode="decimal">
+            </div>
+            <div class="form-group grow">
+              <label for="lng">Dužina (Lng)</label>
+              <input type="number" step="any" min="-180" max="180" id="lng" required placeholder="18.667" inputmode="decimal">
+            </div>
           </div>
-          <div class="form-group grow">
-            <label for="lng">Lng (Dužina):</label>
-            <input type="number" step="any" min="-180" max="180" id="lng" required placeholder="18.667" inputmode="decimal">
+          <div class="form-group">
+            <label for="mgrsInput">MGRS oznaka</label>
+            <input type="text" id="mgrsInput" placeholder="npr. 34T CJ 12345 67890" autocomplete="off" autocapitalize="characters" spellcheck="false">
           </div>
-        </div>
-        <div class="form-group">
-          <label for="mgrsInput">MGRS oznaka:</label>
-          <input type="text" id="mgrsInput" placeholder="npr. 34T CJ 12345 67890" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        </div>
-        <div class="form-group">
-          <label for="title">Naziv / oznaka:</label>
-          <input type="text" id="title" required maxlength="200" placeholder="npr. Lokacija Teren 1">
-        </div>
-        <div class="form-group">
-          <label for="description">Opis i bilješke:</label>
-          <textarea id="description" rows="2" placeholder="Pristupni put, stanje na terenu, zabilješke..."></textarea>
-        </div>
+        </section>
 
-        <div class="audio-recorder">
-          <span class="field-label">Glasovna bilješka:</span>
-          <div class="audio-ctrls">
-            <button type="button" id="recordBtn" class="btn btn-record">
-              <span>🎙️ Snimi glasovnu bilješku</span>
-            </button>
+        <section class="form-card" aria-labelledby="secDetails">
+          <h3 class="form-card-title" id="secDetails">Detalji</h3>
+          <div class="form-group">
+            <label for="title">Naziv / oznaka</label>
+            <input type="text" id="title" required maxlength="200" placeholder="npr. Lokacija Teren 1">
           </div>
-          <div id="recordTimer" class="record-timer" hidden>Snimanje u toku: <span id="timerVal">00:00</span></div>
-          <audio id="audioPreview" class="audio-preview" controls hidden></audio>
-        </div>
+          <div class="form-group">
+            <label for="description">Opis i bilješke</label>
+            <textarea id="description" rows="3" placeholder="Pristupni put, stanje na terenu, zabilješke..."></textarea>
+          </div>
+        </section>
 
-        <div class="form-group">
-          <label for="imageInput">Fotografije s terena:</label>
-          <input type="file" id="imageInput" accept="image/*" multiple>
-        </div>
+        <section class="form-card" aria-labelledby="secFiles">
+          <h3 class="form-card-title" id="secFiles">Prilozi</h3>
+          <div class="audio-recorder">
+            <span class="field-label">Glasovna bilješka</span>
+            <div class="audio-ctrls">
+              <button type="button" id="recordBtn" class="btn btn-record">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg><span>Snimi glasovnu bilješku</span>
+              </button>
+            </div>
+            <div id="recordTimer" class="record-timer" hidden>Snimanje u toku: <span id="timerVal">00:00</span></div>
+            <audio id="audioPreview" class="audio-preview" controls hidden></audio>
+          </div>
 
-        <div class="form-group">
-          <label for="documentInput">Priloženi dokumenti (PDF, Word, Excel):</label>
-          <input type="file" id="documentInput" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple>
-        </div>
+          <div class="form-group">
+            <label for="imageInput">Fotografije s terena</label>
+            <input type="file" id="imageInput" accept="image/*" multiple>
+          </div>
 
-        <button type="submit" class="btn">Sačuvaj lokaciju</button>
+          <div class="form-group">
+            <label for="documentInput">Dokumenti (PDF, Word, Excel)</label>
+            <input type="file" id="documentInput" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple>
+          </div>
+        </section>
+
+        <div class="form-actions">
+          <button type="submit" class="btn">Sačuvaj lokaciju</button>
+        </div>
       </form>
     </div>
   </div>
@@ -105,7 +133,7 @@
   <div id="list-view" class="tab-content" role="tabpanel">
     <div class="controls-bar">
       <label for="searchInput" class="sr-only">Pretraži unose</label>
-      <input type="search" id="searchInput" class="control-input" placeholder="Pretraži unose...">
+      <div class="search-wrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" id="searchInput" class="control-input" placeholder="Pretraži unose…"></div>
       <div class="controls-actions">
         <label for="sortSelect" class="sr-only">Sortiranje</label>
         <select id="sortSelect" class="control-input grow">
@@ -113,8 +141,8 @@
           <option value="oldest">Najstarije</option>
           <option value="title_asc">Naziv (A-Z)</option>
         </select>
-        <button type="button" id="exportGeoJsonBtn" class="btn btn-secondary btn-small">GeoJSON</button>
-        <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-small">CSV</button>
+        <button type="button" id="exportGeoJsonBtn" class="btn btn-secondary btn-small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>GeoJSON</button>
+        <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>CSV</button>
       </div>
     </div>
 
@@ -135,13 +163,13 @@
       <div class="modal-desc" id="modalDesc"></div>
 
       <div id="modalAudioContainer" class="audio-box" hidden>
-        <h4 class="section-title">🔊 Glasovna bilješka:</h4>
+        <h4 class="section-title">Glasovna bilješka</h4>
         <audio id="modalAudioPlayer" controls class="full-width"></audio>
       </div>
 
       <div id="modalDocsContainer" class="docs-box"></div>
 
-      <h4 class="section-title">Slike (<span id="modalImageCount">0</span>):</h4>
+      <h4 class="section-title">Fotografije (<span id="modalImageCount">0</span>)</h4>
       <div class="modal-gallery" id="modalGallery"></div>
 
       <div class="modal-actions">
@@ -201,13 +229,14 @@
 <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
   <div class="modal-content modal-narrow">
     <div class="modal-header">
+      <span class="brand-mark auth-mark" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
       <h2 id="authTitle">Korisnička prijava</h2>
       <button type="button" class="close-btn" id="authCloseBtn" data-close-modal="authModal" aria-label="Zatvori" hidden>&times;</button>
     </div>
     <div class="modal-body">
       <div id="bioFastLoginContainer" class="bio-box" hidden>
         <button type="button" id="bioFastLoginBtn" class="btn btn-dark">
-          <span>👆 Otključaj otiskom / licem</span>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M12 12a15 15 0 0 1-1 6"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/></svg><span>Otključaj otiskom / licem</span>
         </button>
       </div>
 
@@ -225,7 +254,7 @@
         </div>
         <div class="form-group form-check" id="rememberMeGroup">
           <input type="checkbox" id="rememberMe" checked>
-          <label for="rememberMe">Zapamti me na ovom uređaju</label>
+          <label for="rememberMe">Ostani prijavljen i otključan na ovom uređaju</label>
         </div>
 
         <button type="submit" id="authSubmitBtn" class="btn">Prijavi se</button>
@@ -255,7 +284,8 @@
         <button type="button" id="newRecoveryBtn" class="btn btn-secondary">Novi recovery ključ</button>
       </div>
       <p class="muted small">Podaci su šifrovani ključem koji se čuva samo u memoriji dok je aplikacija otključana.
-        Recovery ključ je jedini način povratka podataka ako zaboravite lozinku.</p>
+        Recovery ključ je jedini način povratka podataka ako zaboravite lozinku.
+        Dugme za zaključavanje u zaglavlju briše zapamćeno otključano stanje.</p>
     </div>
   </div>
 </div>
@@ -298,6 +328,6 @@
 </div>
 
 <div id="toastNotification" class="toast-notification" role="status" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="/js/app.js"></script>
+<script type="module" src="/src/app.ts"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import {
   setActiveKey, clearKeys, hasActiveKey, DecryptionError, LockedError, isEncryptedV1,
   randomBytes, decryptAnyText, isLegacyCiphertext, deriveLegacyKey, setLegacyKey, getLegacyKey,
   PBKDF2_ITERATIONS
-} from '../js/crypto.js';
+} from '../src/crypto.js';
 
 beforeEach(() => clearKeys());
 

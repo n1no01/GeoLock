@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   bytesToBase64, base64ToBytes, bytesToBase32, base32ToBytes, formatRecoveryKey, parseRecoveryKey,
   csvCell, safeFileName, isValidLatLng, dataUrlToBlob, escapeHtml, isEmail, uuid
-} from '../js/utils.js';
-import { toMgrs, fromMgrs } from '../js/coords.js';
+} from '../src/utils.js';
+import { toMgrs, fromMgrs } from '../src/coords.js';
 
 describe('base64 / base32', () => {
   it('base64 round-trip, uključujući velike nizove', () => {
@@ -94,9 +94,9 @@ describe('MGRS', () => {
   it('Lat/Lng -> MGRS -> Lat/Lng je stabilno (≈1 m)', () => {
     const mgrs = toMgrs(44.538, 18.667);
     expect(mgrs).toMatch(/^34T/);
-    const back = fromMgrs(mgrs);
-    expect(Math.abs(back.lat - 44.538)).toBeLessThan(0.0002);
-    expect(Math.abs(back.lng - 18.667)).toBeLessThan(0.0002);
+    const back = fromMgrs(mgrs!);
+    expect(Math.abs(back!.lat - 44.538)).toBeLessThan(0.0002);
+    expect(Math.abs(back!.lng - 18.667)).toBeLessThan(0.0002);
   });
   it('neispravan unos vraća null umjesto izuzetka', () => {
     expect(fromMgrs('abc')).toBeNull();

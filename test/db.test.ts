@@ -3,12 +3,13 @@ import {
   putLocation, getLocation, getLocations, deleteLocation, getRawLocation, countLocations,
   getUnsyncedLocations, markLocationSynced, applyCloudLocation, getPendingDeletes, listMediaForLocation,
   getMediaBlob, markMediaUploaded, wipeDatabase, migrateLegacyLocal, getMediaRecord
-} from '../js/db.js';
-import { generateDataKey, setActiveKey, clearKeys } from '../js/crypto.js';
+} from '../src/db.js';
+import { generateDataKey, setActiveKey, clearKeys } from '../src/crypto.js';
+import type { Location } from '../src/types.js';
 
-const blobOf = (text, type = 'image/jpeg') => new Blob([text], { type });
+const blobOf = (text: string, type = 'image/jpeg'): Blob => new Blob([text], { type });
 
-const baseLocation = (over = {}) => ({
+const baseLocation = (over: Partial<Location> = {}): Location => ({
   id: 'loc-1', title: 'Tajni naslov', description: 'Tajni opis', lat: 44.5, lng: 18.6, accuracy: 7,
   createdAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-01-01T10:00:00.000Z',
   images: [], audio: null, documents: [], ...over
@@ -27,7 +28,7 @@ describe('šifrovanje u mirovanju', () => {
     expect(dump).not.toContain('Tajni naslov');
     expect(dump).not.toContain('Tajni opis');
     expect(dump).not.toContain('44.5');
-    expect(raw.meta.startsWith('v1:')).toBe(true);
+    expect(raw!.meta!.startsWith('v1:')).toBe(true);
   });
 
   it('sirovi bajtovi medija ne sadrže originalni sadržaj', async () => {
@@ -35,8 +36,8 @@ describe('šifrovanje u mirovanju', () => {
       addMedia: [{ id: 'm1', locationId: 'loc-1', mime: 'image/jpeg', blob: blobOf('PRAVI-SADRZAJ-SLIKE') }]
     });
     const raw = await getMediaRecord('m1');
-    expect(new TextDecoder().decode(raw.bytes)).not.toContain('PRAVI-SADRZAJ-SLIKE');
-    expect(await (await getMediaBlob('m1')).text()).toBe('PRAVI-SADRZAJ-SLIKE');
+    expect(new TextDecoder().decode(raw!.bytes!)).not.toContain('PRAVI-SADRZAJ-SLIKE');
+    expect(await (await getMediaBlob('m1'))!.text()).toBe('PRAVI-SADRZAJ-SLIKE');
   });
 
   it('zaključano (bez ključa): ništa se ne vraća', async () => {
@@ -51,9 +52,9 @@ describe('šifrovanje u mirovanju', () => {
     await putLocation(baseLocation());
     setActiveKey(await generateDataKey());
     const [loc] = await getLocations();
-    expect(loc.undecryptable).toBe(true);
-    expect(loc.lat).toBeNull();
-    expect(loc.title).not.toContain('Tajni');
+    expect(loc!.undecryptable).toBe(true);
+    expect(loc!.lat).toBeNull();
+    expect(loc!.title).not.toContain('Tajni');
   });
 });
 
@@ -68,17 +69,17 @@ describe('REGRESIJA: izmjena lokacije ne smije brisati priloge', () => {
 
     const before = await getLocation('loc-1');
     await putLocation({
-      ...before, title: 'Izmijenjeno', updatedAt: '2026-01-02T10:00:00.000Z',
-      images: [...before.images, 'm2']
+      ...(before as Location), title: 'Izmijenjeno', updatedAt: '2026-01-02T10:00:00.000Z',
+      images: [...before!.images, 'm2']
     }, { addMedia: [{ id: 'm2', locationId: 'loc-1', mime: 'image/jpeg', blob: blobOf('slika-2') }] });
 
     const after = await getLocation('loc-1');
-    expect(after.title).toBe('Izmijenjeno');
-    expect(after.images).toEqual(['m1', 'm2']);
-    expect(after.documents).toEqual([{ id: 'd1', name: 'izvjestaj.pdf' }]);
-    expect(after.createdAt).toBe('2026-01-01T10:00:00.000Z'); // vrijeme prvobitnog zapisa se čuva
-    expect(await (await getMediaBlob('m1')).text()).toBe('slika-1');
-    expect(await (await getMediaBlob('m2')).text()).toBe('slika-2');
+    expect(after!.title).toBe('Izmijenjeno');
+    expect(after!.images).toEqual(['m1', 'm2']);
+    expect(after!.documents).toEqual([{ id: 'd1', name: 'izvjestaj.pdf' }]);
+    expect(after!.createdAt).toBe('2026-01-01T10:00:00.000Z'); // vrijeme prvobitnog zapisa se čuva
+    expect(await (await getMediaBlob('m1'))!.text()).toBe('slika-1');
+    expect(await (await getMediaBlob('m2'))!.text()).toBe('slika-2');
   });
 
   it('uklanjanje slike briše medij i stavlja uploadovani fajl u red za brisanje iz storage-a', async () => {
@@ -88,7 +89,7 @@ describe('REGRESIJA: izmjena lokacije ne smije brisati priloge', () => {
     await markMediaUploaded('m1', 'user/loc-1/m1.enc');
 
     const loc = await getLocation('loc-1');
-    await putLocation({ ...loc, images: [], updatedAt: '2026-01-02T00:00:00.000Z' }, { removeMediaIds: ['m1'] });
+    await putLocation({ ...(loc as Location), images: [], updatedAt: '2026-01-02T00:00:00.000Z' }, { removeMediaIds: ['m1'] });
 
     expect(await getMediaRecord('m1')).toBeUndefined();
     expect((await getPendingDeletes()).paths).toEqual(['user/loc-1/m1.enc']);
@@ -119,7 +120,7 @@ describe('sinhronizacija: sigurnosni uslovi', () => {
     await putLocation(baseLocation({ title: 'moja lokalna izmjena' }));
     const applied = await applyCloudLocation(baseLocation({ title: 'cloud verzija' }), []);
     expect(applied).toBe(false);
-    expect((await getLocation('loc-1')).title).toBe('moja lokalna izmjena');
+    expect((await getLocation('loc-1'))!.title).toBe('moja lokalna izmjena');
   });
 
   it('applyCloudLocation ne vraća lokaciju čije je brisanje na čekanju', async () => {
@@ -144,15 +145,15 @@ describe('sinhronizacija: sigurnosni uslovi', () => {
       [{ id: 'm1', locationId: 'loc-1', mime: 'image/jpeg', bytes: null, uploaded: true, path: 'u/loc-1/m1.enc' }]
     );
     expect(applied).toBe(true);
-    expect((await getLocation('loc-1')).title).toBe('sa clouda');
-    expect(await (await getMediaBlob('m1')).text()).toBe('lokalni-bajtovi'); // nije ponovo preuzimano
+    expect((await getLocation('loc-1'))!.title).toBe('sa clouda');
+    expect(await (await getMediaBlob('m1'))!.text()).toBe('lokalni-bajtovi'); // nije ponovo preuzimano
   });
 
   it('stub medija (bez bajtova) se bilježi kao "missing"', async () => {
     await applyCloudLocation(baseLocation({ images: ['m9'] }),
       [{ id: 'm9', locationId: 'loc-1', mime: 'image/jpeg', bytes: null, uploaded: true, path: 'p' }]);
     const rec = await getMediaRecord('m9');
-    expect(rec.missing).toBe(1);
+    expect(rec!.missing).toBe(1);
     expect(await getMediaBlob('m9')).toBeNull();
   });
 });
@@ -174,7 +175,7 @@ describe('brisanje', () => {
 });
 
 describe('migracija zapisa iz stare verzije', () => {
-  const putRawLegacy = (record) => new Promise((resolve, reject) => {
+  const putRawLegacy = (record: Record<string, unknown>): Promise<void> => new Promise<void>((resolve, reject) => {
     const open = indexedDB.open('GeoLockDB');
     open.onsuccess = () => {
       const db = open.result;
@@ -199,15 +200,15 @@ describe('migracija zapisa iz stare verzije', () => {
     expect(await migrateLegacyLocal()).toBe(1);
 
     const loc = await getLocation('1700000000000');
-    expect(loc.title).toBe('Stari zapis');
-    expect(loc.lat).toBe(43.8);
-    expect(loc.images.length).toBe(1);
-    expect(loc.documents[0].name).toBe('stari.pdf');
-    expect(await (await getMediaBlob(loc.images[0])).text()).toBe('Hello');
+    expect(loc!.title).toBe('Stari zapis');
+    expect(loc!.lat).toBe(43.8);
+    expect(loc!.images.length).toBe(1);
+    expect(loc!.documents[0]!.name).toBe('stari.pdf');
+    expect(await (await getMediaBlob(loc!.images[0]!))!.text()).toBe('Hello');
 
     const raw = await getRawLocation('1700000000000');
     expect(JSON.stringify(raw)).not.toContain('Stari zapis'); // sad je šifrovano
-    expect(raw.synced).toBe(false); // i dalje čeka upload
+    expect(raw!.synced).toBe(false); // i dalje čeka upload
   });
 
   it('već sinhronizovani stari zapis se briše lokalno (cloud ga ponovo preuzima)', async () => {

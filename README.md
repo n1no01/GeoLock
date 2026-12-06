@@ -10,7 +10,8 @@ prije spremanja i prije slanja u cloud (Supabase), pa server nikad ne vidi naslo
 npm install
 npm run dev        # razvoj
 npm run build      # produkcijski build u dist/
-npm run lint       # ESLint
+npm run typecheck  # TypeScript (strict)
+npm run lint       # ESLint (typescript-eslint)
 npm test           # jedinični testovi (Vitest)
 ```
 
@@ -20,7 +21,7 @@ Zahtijeva Node ≥ 20.19.
 
 Kopirajte `.env.example` u `.env` i postavite vlastiti Supabase projekat
 (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Ako se izostave, koriste se zadane vrijednosti iz
-`js/supabase.js`. Anon ključ je javan po dizajnu — zaštitu daju RLS politike.
+`src/supabase.ts`. Anon ključ je javan po dizajnu — zaštitu daju RLS politike.
 
 ### Postavljanje Supabase backenda (obavezno)
 
@@ -38,7 +39,7 @@ koje bi poništile nove. Bez ove skripte sinhronizacija neće raditi.
 | Element | Rješenje |
 |---|---|
 | Šifra podataka | AES-256-GCM (WebCrypto), nasumični 12-bajtni IV, format `v1:<base64>` |
-| Ključ za podatke (DEK) | Nasumičan; **nikad se ne zapisuje u localStorage**, živi samo u memoriji dok je aplikacija otključana |
+| Ključ za podatke (DEK) | Nasumičan; **nikad se ne zapisuje u localStorage**. Živi u memoriji, a uz „Zapamti me“ (zadano) i kao *neizvlačiv* WebCrypto ključ u IndexedDB-u (`src/keystore.ts`), da se lozinka ne traži pri svakom otvaranju |
 | Zaštita DEK-a | Omotan ključem iz lozinke (PBKDF2-SHA256, 600 000 iteracija, nasumični salt) |
 | Recovery | Pri prvoj prijavi generiše se recovery ključ (32 bajta, Base32). Drugi omot DEK-a |
 | Promjena lozinke | Samo se ponovo omota isti DEK — podaci ostaju čitljivi |
@@ -48,7 +49,9 @@ koje bi poništile nove. Bez ove skripte sinhronizacija neće raditi.
 
 **Posljedice koje treba znati**
 
-- Nakon osvježavanja stranice aplikacija je zaključana dok se ne unese lozinka (ili biometrija), jer ključ nije u storage-u. Aplikacija se automatski zaključava i nakon 15 min u pozadini.
+- **Zapamti me (zadano):** aplikacija se otvara otključana i ne zaključava se sama. Dugme 🔒 u zaglavlju, odjava, promjena računa i „počni iznova“ brišu zapamćeni ključ. Svako ko ima pristup otključanom pregledniku na tom uređaju može otvoriti podatke, pa na dijeljenim uređajima isključite tu opciju pri prijavi.
+- **Bez „Zapamti me“:** ključ je samo u memoriji; nakon osvježavanja stranice traži se lozinka (ili biometrija), a aplikacija se zaključava i nakon 15 min u pozadini.
+- Promjena lozinke, novi recovery ključ i uključivanje biometrije traže lozinku jednom, jer zapamćeni ključ ne može biti izvučen.
 - **Bez lozinke i recovery ključa podaci se ne mogu povratiti.** To je cijena end-to-end enkripcije.
 - Odjava ne briše lokalne podatke, ali oni ostaju šifrovani. Prijava drugim računom na istom uređaju traži potvrdu i briše lokalne podatke prethodnog računa.
 
@@ -65,21 +68,25 @@ Stari biometrijski unos ne radi (nije bio siguran) — ponovo ga omogućite u �
 ## Struktura
 
 ```
-js/
-  app.js        ulazna tačka, forma za unos
-  auth.js       prijava / otključavanje / recovery / zaključavanje / odjava
-  crypto.js     WebCrypto primitivi, DEK wrapping, podrška za stari format
-  keyring.js    DEK: kreiranje, otključavanje, recovery, promjena lozinke
-  biometrics.js WebAuthn PRF
-  db.js         šifrovani IndexedDB (lokacije + mediji kao Blob)
-  sync.js       sinhronizacija (mutex, stabilne putanje, brisanje fajlova)
-  edit.js       izmjena lokacije (jedina implementacija)
-  ui.js         lista, detalji, modali, dijalozi
-  map.js        Leaflet + klasteri
-  gps.js        watchPosition do ciljane preciznosti
-  audio.js, export.js, media.js, coords.js, utils.js, toast.js
+src/              TypeScript (strict), ulazna tačka je app.ts
+  app.ts        forma za unos, inicijalizacija
+  auth.ts       prijava / otključavanje / recovery / zaključavanje / odjava
+  crypto.ts     WebCrypto primitivi, DEK wrapping, podrška za stari format
+  keystore.ts   „Zapamti me“: neizvlačiv DEK u IndexedDB-u
+  keyring.ts    DEK: kreiranje, otključavanje, recovery, promjena lozinke
+  biometrics.ts WebAuthn PRF
+  db.ts         šifrovani IndexedDB (lokacije + mediji kao Blob)
+  sync.ts       sinhronizacija (mutex, stabilne putanje, brisanje fajlova)
+  edit.ts       izmjena lokacije (jedina implementacija)
+  ui.ts         lista, detalji, modali, dijalozi
+  map.ts        Leaflet + klasteri
+  gps.ts        watchPosition do ciljane preciznosti
+  types.ts      zajednički tipovi (Location, MediaRecord, KeyringRecord…)
+  dom.ts        tipizirani pristup elementima ($, $input, …)
+  audio.ts, export.ts, media.ts, coords.ts, utils.ts, toast.ts
 supabase/schema.sql   šema + RLS + storage politike
-test/                 Vitest testovi (kripto, baza, pomoćne funkcije)
+test/                 Vitest testovi (kripto, baza, pomoćne funkcije), također TypeScript
+e2e/                  end-to-end test u pravom pregledniku (opcionalno)
 ```
 
 ## Testovi
@@ -88,10 +95,12 @@ test/                 Vitest testovi (kripto, baza, pomoćne funkcije)
 lokalnu bazu (šifrovanje u mirovanju, regresija: izmjena lokacije ne briše priloge, zaštita od
 prepisivanja nesinhronizovanih izmjena, migracija) i pomoćne funkcije (CSV injection, MGRS…).
 
+Opcioni E2E test pokreće pravi Chromium s lažnim Supabase backendom u memoriji i provjerava šta
+server zaista vidi:
 
 ```bash
 npm i --no-save playwright && npx playwright install chromium
-npm run build 
+npm run build && npm run e2e
 ```
 
 ## Offline karte
